@@ -1,0 +1,38 @@
+# Deploys the site to GitHub Pages and stamps today's date into "last updated".
+# One-time setup: repo Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+name: Deploy site
+
+on:
+  push:
+    branches: [main] # change if your default branch has another name
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stamp "last updated" date into index.html
+        run: |
+          DATE=$(TZ=Europe/Berlin date +%F)
+          sed -i -E "s|<time datetime=\"[0-9-]+\">[0-9-]+</time>|<time datetime=\"$DATE\">$DATE</time>|" index.html
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
